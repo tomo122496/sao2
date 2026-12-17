@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>L ソードアート・オンライン II 設定判別ツール</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* 基本リセット・視認性確保 */
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #0b0f17;
+      color: #f3f4f6;
+      font-family: 'Inter', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+      overscroll-behavior-y: none;
+    }
+    /* タップ応答アニメーション */
+    .tap-btn {
+      transition: transform 0.07s ease, background-color 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+    .tap-btn:active {
+      transform: scale(0.96);
+    }
+    /* モーダル・オーバーレイ（初期状態は完全に非表示＆タップ非干渉） */
+    .modal-overlay {
+      display: none !important;
+      pointer-events: none !important;
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background-color: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-overlay.is-open {
+      display: flex !important;
+      pointer-events: auto !important;
+    }
+    /* トースト通知 */
+    .toast-msg {
+      position: fixed;
+      top: 5.8rem;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 120;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .toast-msg.is-show {
+      opacity: 1;
+    }
+    /* 数値入力欄のスピンボタン非表示 */
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type=number] {
+      -moz-appearance: textfield;
+    }
+    /* コパンダトロフィー用グラデーション */
+    .trophy-bronze { background: linear-gradient(135deg, #d99b6c, #8c5a37); color: #1a110a; }
+    .trophy-silver { background: linear-gradient(135deg, #f3f4f6, #9ca3af); color: #111827; }
+    .trophy-gold { background: linear-gradient(135deg, #fde047, #d97706); color: #1c1502; }
+    .trophy-lightning { background: linear-gradient(135deg, #f59e0b, #b45309 50%, #3b0764); color: #ffffff; border: 1px solid #fbbf24; }
+    .trophy-rainbow { background: linear-gradient(135deg, #f472b6, #fde047, #4ade80, #60a5fa, #c084fc); color: #111827; }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-500 selection:text-black">
+
+  <!-- ==================== 固定ヘッダー ==================== -->
+  <header class="fixed top-0 left-0 right-0 z-40 bg-[#0b0f17]/95 backdrop-blur border-b border-[#232b3e]">
+    <div class="max-w-[480px] mx-auto px-2.5 pt-2.5 pb-2">
+      <div class="flex items-center justify-between mb-1.5">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-6 h-6 rounded-md border border-[#f59e0b]/70 bg-[#f59e0b]/15 flex items-center justify-center text-[#f59e0b] font-extrabold text-[10px] shrink-0">
+            SAO
+          </div>
+          <h1 class="text-[13px] font-bold tracking-tight text-amber-100 truncate">
+            L ソードアート・オンライン II
+          </h1>
+        </div>
+        <button id="undoBtn" type="button" data-action="undo" class="tap-btn px-2.5 py-1 rounded-md bg-[#121826] border border-[#2c354d] text-[10px] font-semibold text-gray-200 disabled:opacity-35 shrink-0" disabled>
+          ↶ 1つ戻す
+        </button>
+      </div>
+
+      <!-- ツールバー -->
+      <div class="grid grid-cols-4 gap-1.5">
+        <button type="button" data-action="copy" class="tap-btn py-1.5 px-1 rounded-md bg-emerald-950/60 border border-emerald-600/50 text-emerald-300 text-[11px] font-semibold">
+          データコピー
+        </button>
+        <button type="button" data-action="save" class="tap-btn py-1.5 px-1 rounded-md bg-[#121826] border border-[#2c354d] text-gray-200 text-[11px] font-semibold">
+          保存
+        </button>
+        <button type="button" data-action="open-memo" class="tap-btn py-1.5 px-1 rounded-md bg-[#121826] border border-[#2c354d] text-gray-200 text-[11px] font-semibold">
+          自由メモ
+        </button>
+        <button type="button" data-action="open-reset" class="tap-btn py-1.5 px-1 rounded-md bg-rose-950/50 border border-rose-700/50 text-rose-300 text-[11px] font-semibold">
+          リセット
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== メインコンテンツ ==================== -->
+  <!-- 固定ヘッダー・ボトムサマリーと重ならないよう十分な上下余白を確保 -->
+  <main class="max-w-[480px] mx-auto px-2.5 pt-[108px] pb-[136px] space-y-2.5">
+
+    <!-- セクション1: 通常G数 ＋ 基本入力・カウント（ポアソン分布5項目・横2列コンパクトグリッド） -->
+    <section class="bg-[#121826] border border-[#232b3e] rounded-xl p-2.5 shadow-lg">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-xs font-bold text-[#f59e0b] flex items-center gap-1.5">
+          <span class="w-1 h-3.5 bg-[#f59e0b] rounded-full inline-block"></span>
+          基本入力・カウント（通常G数基準）
+        </h2>
+        <span class="text-[9px] text-gray-400">ポアソン推定</span>
+      </div>
+
+      <!-- 通常G数（増減ボタンなし・シンプルな数字入力欄のみ） -->
+      <div class="bg-[#0b0f17] border border-[#232b3e] rounded-lg px-2.5 py-2 mb-2 flex items-center justify-between gap-2">
+        <label for="totalGamesInput" class="text-[11px] font-semibold text-gray-200 whitespace-nowrap">通常G数</label>
+        <div class="flex items-center gap-1">
+          <input
+            id="totalGamesInput"
+            type="number"
+            inputmode="numeric"
+            min="0"
+            placeholder="例: 2000"
+            class="w-28 text-right px-2 py-1 rounded bg-[#121826] border border-[#f59e0b]/50 text-sm font-bold text-white placeholder-gray-500 focus:outline-none focus:border-[#f59e0b]"
+          />
+          <span class="text-[11px] font-bold text-[#f59e0b]">G</span>
+        </div>
+      </div>
+
+      <!-- 2列コンパクトグリッド（5項目・JSで生成） -->
+      <div id="poissonGrid" class="grid grid-cols-2 gap-1.5"></div>
+    </section>
+
+    <!-- セクション2: 当選率・移行率カウント（二項分布9項目・横2列コンパクトグリッド） -->
+    <section class="bg-[#121826] border border-[#232b3e] rounded-xl p-2.5 shadow-lg">
+      <div class="flex items-center justify-between mb-2">
+        <h2 class="text-xs font-bold text-[#f59e0b] flex items-center gap-1.5">
+          <span class="w-1 h-3.5 bg-[#f59e0b] rounded-full inline-block"></span>
+          当選率・移行率カウント
+        </h2>
+        <span class="text-[9px] text-gray-400">二項分布で推定</span>
+      </div>
+
+      <!-- 2列コンパクトグリッド（9項目・JSで生成） -->
+      <div id="binomialGrid" class="grid grid-cols-2 gap-1.5"></div>
+    </section>
+
+    <!-- 折りたたみ1: コパンダトロフィー（5種） -->
+    <section class="bg-[#121826] border border-[#232b3e] rounded-xl overflow-hidden shadow-lg">
+      <button type="button" data-accordion="trophyPanel" class="tap-btn w-full px-2.5 py-2.5 flex items-center justify-between text-left bg-[#121826]">
+        <span class="text-xs font-bold text-[#f59e0b] flex items-center gap-1.5">
+          <span class="w-1 h-3.5 bg-[#f59e0b] rounded-full inline-block"></span>
+          コパンダトロフィー（確定ロック）
+        </span>
+        <span id="trophyPanelArrow" class="text-[10px] text-gray-400 font-semibold">開く ▼</span>
+      </button>
+      <div id="trophyPanel" class="hidden px-2.5 pb-2.5 pt-2 border-t border-[#232b3e]">
+        <div class="text-[10px] text-gray-400 mb-1.5">タップでカウント（該当設定未満を 0% にロック）</div>
+        <div id="trophyGrid" class="grid grid-cols-5 gap-1"></div>
+      </div>
+    </section>
+
+    <!-- 折りたたみ2: AT終了画面の示唆（10種） -->
+    <section class="bg-[#121826] border border-[#232b3e] rounded-xl overflow-hidden shadow-lg">
+      <button type="button" data-accordion="endScreenPanel" class="tap-btn w-full px-2.5 py-2.5 flex items-center justify-between text-left bg-[#121826]">
+        <span class="text-xs font-bold text-[#f59e0b] flex items-center gap-1.5">
+          <span class="w-1 h-3.5 bg-[#f59e0b] rounded-full inline-block"></span>
+          AT終了画面の示唆（10種）
+        </span>
+        <span id="endScreenPanelArrow" class="text-[10px] text-gray-400 font-semibold">開く ▼</span>
+      </button>
+      <div id="endScreenPanel" class="hidden px-2.5 pb-2.5 pt-2 border-t border-[#232b3e]">
+        <div class="text-[10px] text-gray-400 mb-1.5">濃厚系は該当設定未満を 0% にロック</div>
+        <div id="endScreenGrid" class="grid grid-cols-2 gap-1"></div>
+      </div>
+    </section>
+
+    <!-- 折りたたみ3: ED中・マザーズロザリオ中ミニキャラ（8種） -->
+    <section class="bg-[#121826] border border-[#232b3e] rounded-xl overflow-hidden shadow-lg">
+      <button type="button" data-accordion="miniCharPanel" class="tap-btn w-full px-2.5 py-2.5 flex items-center justify-between text-left bg-[#121826]">
+        <span class="text-xs font-bold text-[#f59e0b] flex items-center gap-1.5">
+          <span class="w-1 h-3.5 bg-[#f59e0b] rounded-full inline-block"></span>
+          ED／マザーズロザリオ中 ミニキャラ（8種）
+        </span>
+        <span id="miniCharPanelArrow" class="text-[10px] text-gray-400 font-semibold">開く ▼</span>
+      </button>
+      <div id="miniCharPanel" class="hidden px-2.5 pb-2.5 pt-2 border-t border-[#232b3e]">
+        <div class="text-[10px] text-gray-400 mb-1.5">濃厚系は該当設定未満を 0% にロック</div>
+        <div id="miniCharGrid" class="grid grid-cols-2 gap-1"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== 固定ボトムサマリー ==================== -->
+  <footer class="fixed bottom-0 left-0 right-0 z-40 bg-[#0b0f17]/95 backdrop-blur border-t border-[#f59e0b]/40 shadow-[0_-8px_24px_rgba(0,0,0,0.75)]">
+    <div class="max-w-[480px] mx-auto px-2.5 py-2.5">
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="text-[11px] font-bold text-[#f59e0b]">判別結果（設定1〜6）</span>
+        <button type="button" data-action="open-prior" class="tap-btn px-2 py-0.5 rounded bg-[#121826] border border-[#2c354d] text-[10px] font-semibold text-gray-200">
+          配分編集
+        </button>
+      </div>
+      <div class="flex items-stretch gap-1.5">
+        <div id="resultGrid" class="flex-1 grid grid-cols-3 gap-1"></div>
+        <div class="w-14 rounded-md bg-[#121826] border border-[#f59e0b]/50 flex flex-col items-center justify-center px-1 shrink-0">
+          <div class="text-[8px] text-gray-400 leading-none mb-0.5">平均設定</div>
+          <div id="avgSetting" class="text-sm font-extrabold text-[#f59e0b] leading-none tabular-nums">3.50</div>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== 自由メモモーダル ==================== -->
+  <div id="memoModal" class="modal-overlay" data-modal="memoModal">
+    <div class="bg-[#121826] border border-[#232b3e] rounded-2xl w-full max-w-md p-4 shadow-2xl">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-sm font-bold text-[#f59e0b]">自由メモ</h3>
+        <button type="button" data-close-modal="memoModal" class="tap-btn text-gray-400 hover:text-white text-xl px-2 leading-none">&times;</button>
+      </div>
+      <textarea id="memoTextarea" rows="5" placeholder="台の挙動、周りの状況などを記録..." class="w-full rounded-lg bg-[#0b0f17] border border-[#232b3e] p-2.5 text-sm text-gray-100 focus:outline-none focus:border-[#f59e0b]"></textarea>
+      <div class="flex justify-end gap-2 mt-3">
+        <button type="button" data-close-modal="memoModal" class="tap-btn px-3.5 py-2 rounded-lg bg-[#1e2638] text-gray-200 text-xs font-semibold">キャンセル</button>
+        <button type="button" data-action="save-memo" class="tap-btn px-3.5 py-2 rounded-lg bg-[#f59e0b] text-black text-xs font-bold">保存して閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 設定配分編集モーダル ==================== -->
+  <div id="priorModal" class="modal-overlay" data-modal="priorModal">
+    <div class="bg-[#121826] border border-[#232b3e] rounded-2xl w-full max-w-md p-4 shadow-2xl">
+      <div class="flex items-center justify-between mb-2">
+        <h3 class="text-sm font-bold text-[#f59e0b]">設定配分の編集（初期比率）</h3>
+        <button type="button" data-close-modal="priorModal" class="tap-btn text-gray-400 hover:text-white text-xl px-2 leading-none">&times;</button>
+      </div>
+      <p class="text-[11px] text-gray-400 mb-3">ホールの傾向に合わせて設定1〜6の初期比率を調整できます。</p>
+      <div id="priorGrid" class="grid grid-cols-2 gap-2 mb-3"></div>
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" data-action="reset-prior" class="tap-btn px-3 py-2 rounded-lg bg-[#1e2638] text-gray-300 text-xs font-semibold">均等に戻す</button>
+        <button type="button" data-close-modal="priorModal" class="tap-btn px-4 py-2 rounded-lg bg-[#f59e0b] text-black text-xs font-bold">反映して閉じる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== リセット確認モーダル ==================== -->
+  <div id="resetModal" class="modal-overlay" data-modal="resetModal">
+    <div class="bg-[#121826] border border-rose-700/50 rounded-2xl w-full max-w-xs p-4 shadow-2xl text-center">
+      <h3 class="text-sm font-bold text-rose-300 mb-2">データリセットの確認</h3>
+      <p class="text-xs text-gray-300 mb-4 leading-relaxed">
+        通常G数・各カウント・トロフィー・終了画面・ミニキャラをすべて 0 に戻します。よろしいですか？
+      </p>
+      <div class="grid grid-cols-2 gap-2">
+        <button type="button" data-close-modal="resetModal" class="tap-btn py-2 rounded-lg bg-[#1e2638] text-gray-200 text-xs font-semibold">キャンセル</button>
+        <button type="button" data-action="confirm-reset" class="tap-btn py-2 rounded-lg bg-rose-600 text-white text-xs font-bold">リセット実行</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== トースト通知 ==================== -->
+  <div id="toast" class="toast-msg px-4 py-1.5 rounded-full bg-[#f59e0b] text-black text-xs font-bold shadow-xl">
+    通知
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /**
+       * =========================================================================
+       * 1. 設定差データ定義（L ソードアート・オンライン II）
+       * =========================================================================
+       */
+      const STORAGE_KEY = 'sao2_counter_v6_final';
+
+      // 基本入力・カウント（ポアソン分布・通常G数基準・5項目）
+      const POISSON_ITEMS = [
+        {
+          id: 'cz',
+          label: 'CZ初当たり',
+          color: 'text-cyan-300',
+          btnBg: 'bg-cyan-900/45 border-cyan-600/50 text-cyan-200',
+          denom: [238.4, 232.3, 232.7, 218.9, 225.2, 191.7]
+        },
+        {
+          id: 'at',
+          label: 'AT初当たり',
+          color: 'text-amber-300',
+          btnBg: 'bg-amber-900/45 border-amber-500/50 text-amber-200',
+          denom: [386.2, 364.3, 368.1, 326.8, 340.6, 269.6]
+        },
+        {
+          id: 'strongChanceB',
+          label: '強チャンス目B',
+          color: 'text-fuchsia-300',
+          btnBg: 'bg-fuchsia-900/45 border-fuchsia-500/50 text-fuchsia-200',
+          denom: [1057.0, 993.0, 936.2, 885.6, 840.2, 799.2]
+        },
+        {
+          id: 'confirmCz',
+          label: '確定CZ（直）',
+          sub: '最初からTHE END',
+          color: 'text-rose-300',
+          btnBg: 'bg-rose-900/45 border-rose-500/50 text-rose-200',
+          denom: [20177.5, 17579.1, 17586.3, 13784.5, 11459.0, 7077.2]
+        },
+        {
+          id: 'shinoDirect',
+          label: '詩乃AT直撃',
+          sub: 'GGOモード契機',
+          color: 'text-sky-300',
+          btnBg: 'bg-sky-900/45 border-sky-500/50 text-sky-200',
+          denom: [18091.8, 14160.5, 14390.8, 8498.0, 4723.3, 3415.7]
+        }
+      ];
+
+      // 当選率・移行率カウント（二項分布・9項目）
+      const BINOMIAL_ITEMS = [
+        {
+          id: 'suikaSc',
+          label: '低確スイカ→SC',
+          hitLabel: '◯',
+          missLabel: '×',
+          color: 'text-emerald-300',
+          hitBtn: 'bg-emerald-900/45 border-emerald-500/50 text-emerald-200',
+          rates: [0.402, 0.445, 0.410, 0.484, 0.422, 0.551]
+        },
+        {
+          id: 'cherryLowCz',
+          label: '強チェ低確→CZ',
+          hitLabel: '◯',
+          missLabel: '×',
+          color: 'text-rose-300',
+          hitBtn: 'bg-rose-900/45 border-rose-500/50 text-rose-200',
+          rates: [0.200, 0.210, 0.200, 0.250, 0.200, 0.330]
+        },
+        {
+          id: 'cherryHighCz',
+          label: '強チェ高確→CZ',
+          hitLabel: '◯',
+          missLabel: '×',
+          color: 'text-pink-300',
+          hitBtn: 'bg-pink-900/45 border-pink-500/50 text-pink-200',
+          rates: [0.500, 0.510, 0.520, 0.550, 0.580, 0.600]
+        },
+        {
+          id: 'scConfirmCz',
+          label: '強チャ目→確定CZ',
+          hitLabel: '◯',
+          missLabel: '×',
+          color: 'text-fuchsia-300',
+          hitBtn: 'bg-fuchsia-900/45 border-fuchsia-500/50 text-fuchsia-200',
+          rates: [0.004, 0.008, 0.008, 0.016, 0.023, 0.051]
+        },
+        {
+          id: 'kiritoMode',
+          label: 'キリトモード移行',
+          hitLabel: '◯',
+          missLabel: '×',
+          color: 'text-sky-300',
+          hitBtn: 'bg-sky-900/45 border-sky-500/50 text-sky-200',
+          rates: [0.102, 0.105, 0.109, 0.117, 0.125, 0.250]
+        },
+        {
+          id: 'atEndStock',
+          label: 'AT後ストック',
+          hitLabel: '◯',
+          missLabel: '×',
+          color: 'text-amber-300',
+          hitBtn: 'bg-amber-900/45 border-amber-500/50 text-amber-200',
+          rates: [0.060, 0.065, 0.066, 0.077, 0.113, 0.131]
+        },
+        {
+          id: 'czFailItem',
+          label: 'CZ失敗アイテム',
+          hitLabel: '◯',
+          missLabel: '×',
+          color: 'text-teal-300',
+          hitBtn: 'bg-teal-900/45 border-teal-500/50 text-teal-200',
+          rates: [0.203, 0.211, 0.219, 0.227, 0.250, 0.301]
+        },
+        {
+          id: 'czReverse',
+          label: 'CZ逆転抽選',
+          hitLabel: '◯',
+          missLabel: '×',
+          color: 'text-purple-300',
+          hitBtn: 'bg-purple-900/45 border-purple-500/50 text-purple-200',
+          rates: [0.016, 0.055, 0.027, 0.109, 0.039, 0.156]
+        },
+        {
+          id: 'kouyaDuel',
+          label: '曠野の決闘(CZ失敗後)',
+          note: '2〜5参考値',
+          hitLabel: '突入',
+          missLabel: '非突入',
+          fullWidth: true,
+          color: 'text-orange-300',
+          hitBtn: 'bg-orange-900/45 border-orange-500/50 text-orange-200',
+          // 設定1: 1/128.0(0.781%), 設定6: 1/64.0(1.563%), 設定2〜5はなだらかな参考値
+          rates: [0.00781, 0.0090, 0.0102, 0.0118, 0.0136, 0.01563]
+        }
+      ];
+
+      // コパンダトロフィー（確定ロック）
+      const TROPHIES = [
+        { id: 'tr_bronze',    label: '銅',       hint: '2以上', minSetting: 2, cls: 'trophy-bronze' },
+        { id: 'tr_silver',    label: '銀',       hint: '3以上', minSetting: 3, cls: 'trophy-silver' },
+        { id: 'tr_gold',      label: '金',       hint: '4以上', minSetting: 4, cls: 'trophy-gold' },
+        { id: 'tr_lightning', label: 'イナズマ', hint: '5以上', minSetting: 5, cls: 'trophy-lightning' },
+        { id: 'tr_rainbow',   label: '虹',       hint: '6確',   minSetting: 6, cls: 'trophy-rainbow' }
+      ];
+
+      // AT終了画面の示唆（10種）
+      const END_SCREENS = [
+        { id: 'es_kirito_shinon', label: 'キリト＆シノン', hint: 'デフォ',               w: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0] },
+        { id: 'es_uniform',       label: '制服',           hint: '奇数示唆',             w: [1.25, 0.8, 1.25, 0.8, 1.25, 0.8] },
+        { id: 'es_sofa',          label: 'ソファー',       hint: '偶数示唆',             w: [0.8, 1.25, 0.8, 1.25, 0.8, 1.25] },
+        { id: 'es_sunlight',      label: '木漏れ日',       hint: '高設定示唆',           w: [0.7, 0.8, 0.9, 1.15, 1.25, 1.4] },
+        { id: 'es_festival',      label: '夏祭り',         hint: '高設定強',             w: [0.6, 0.7, 0.85, 1.15, 1.35, 1.55] },
+        { id: 'es_childhood',     label: '幼少期',         hint: '5以上チャンス(5優遇)', w: [0.3, 0.3, 0.3, 0.5, 1.9, 1.2] },
+        { id: 'es_shirt',         label: 'Yシャツ',        hint: '2以上濃厚',            w: [0, 1.0, 1.0, 1.05, 1.1, 1.1] },
+        { id: 'es_bath',          label: 'お風呂',         hint: '3以上濃厚',            w: [0, 0, 1.0, 1.05, 1.1, 1.15] },
+        { id: 'es_swimsuit',      label: '水着',           hint: '4以上濃厚',            w: [0, 0, 0, 1.0, 1.1, 1.2] },
+        { id: 'es_pajama',        label: 'パジャマ',       hint: '6濃厚',                w: [0, 0, 0, 0, 0, 1.0] }
+      ];
+
+      // ED中・マザーズロザリオ中ミニキャラ（8種）
+      const MINI_CHARS = [
+        { id: 'mc_shinon_yuuki',    label: 'シノン / ユウキ',               hint: '偶数示唆',   w: [0.8, 1.25, 0.8, 1.25, 0.8, 1.25] },
+        { id: 'mc_kirito',          label: 'キリト',                         hint: '奇数示唆',   w: [1.25, 0.8, 1.25, 0.8, 1.25, 0.8] },
+        { id: 'mc_silica',          label: 'シリカ',                         hint: '偶数強',     w: [0.65, 1.4, 0.65, 1.4, 0.65, 1.4] },
+        { id: 'mc_lisbeth',         label: 'リズベット',                     hint: '奇数強',     w: [1.4, 0.65, 1.4, 0.65, 1.4, 0.65] },
+        { id: 'mc_musketeer_leafa', label: '銃士X / リーファ',               hint: '高設定示唆', w: [0.7, 0.8, 0.9, 1.15, 1.25, 1.4] },
+        { id: 'mc_asuna',           label: 'アスナ',                         hint: '高設定強',   w: [0.55, 0.65, 0.8, 1.2, 1.35, 1.6] },
+        { id: 'mc_shino_yui',       label: '詩乃 / ユイ',                   hint: '4以上濃厚',  w: [0, 0, 0, 1.0, 1.1, 1.2] },
+        { id: 'mc_pair',            label: 'シノン&キリト / アスナ&ユウキ', hint: '6濃厚',      w: [0, 0, 0, 0, 0, 1.0] }
+      ];
+
+      /**
+       * =========================================================================
+       * 2. 状態管理・履歴スタック（Undo）
+       * =========================================================================
+       */
+      function createInitialState() {
+        const counts = {};
+        POISSON_ITEMS.forEach(function (item) { counts[item.id] = 0; });
+
+        const binom = {};
+        BINOMIAL_ITEMS.forEach(function (item) { binom[item.id] = { hit: 0, miss: 0 }; });
+
+        const trophies = {};
+        TROPHIES.forEach(function (t) { trophies[t.id] = 0; });
+
+        const endScreens = {};
+        END_SCREENS.forEach(function (s) { endScreens[s.id] = 0; });
+
+        const miniChars = {};
+        MINI_CHARS.forEach(function (c) { miniChars[c.id] = 0; });
+
+        return {
+          totalGames: 0,
+          counts: counts,
+          binom: binom,
+          trophies: trophies,
+          endScreens: endScreens,
+          miniChars: miniChars,
+          prior: [16.7, 16.7, 16.7, 16.7, 16.7, 16.7],
+          memo: ''
+        };
+      }
+
+      let state = createInitialState();
+      let historyStack = [];
+      let toastTimer = null;
+
+      function pushHistory() {
+        historyStack.push(JSON.stringify(state));
+        if (historyStack.length > 50) historyStack.shift();
+        const undoBtn = document.getElementById('undoBtn');
+        if (undoBtn) undoBtn.disabled = historyStack.length === 0;
+      }
+
+      /**
+       * =========================================================================
+       * 3. ユーティリティ（保存・復元・トースト・モーダル）
+       * =========================================================================
+       */
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add('is-show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.classList.remove('is-show');
+        }, 1800);
+      }
+
+      function saveState(notify) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          if (notify) showToast('データを保存しました');
+        } catch (err) {
+          if (notify) showToast('保存に失敗しました');
+        }
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          const parsed = JSON.parse(raw);
+          const base = createInitialState();
+          state = {
+            totalGames: Number(parsed.totalGames) || 0,
+            counts: Object.assign({}, base.counts, parsed.counts || {}),
+            binom: Object.assign({}, base.binom),
+            trophies: Object.assign({}, base.trophies, parsed.trophies || {}),
+            endScreens: Object.assign({}, base.endScreens, parsed.endScreens || {}),
+            miniChars: Object.assign({}, base.miniChars, parsed.miniChars || {}),
+            prior: (Array.isArray(parsed.prior) && parsed.prior.length === 6) ? parsed.prior : base.prior,
+            memo: typeof parsed.memo === 'string' ? parsed.memo : ''
+          };
+          if (parsed.binom) {
+            BINOMIAL_ITEMS.forEach(function (item) {
+              if (parsed.binom[item.id]) {
+                state.binom[item.id] = {
+                  hit: Number(parsed.binom[item.id].hit) || 0,
+                  miss: Number(parsed.binom[item.id].miss) || 0
+                };
+              }
+            });
+          }
+        } catch (err) {
+          state = createInitialState();
+        }
+      }
+
+      function openModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('is-open');
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('is-open');
+      }
+
+      /**
+       * =========================================================================
+       * 4. ベイズ設定判別計算
+       * =========================================================================
+       */
+      function calculatePosteriors() {
+        const logL = state.prior.map(function (r) {
+          return Math.log(Math.max(Number(r) || 0, 0.0001));
+        });
+        const lockedZero = [false, false, false, false, false, false];
+
+        // 1) ポアソン分布（通常G数基準）
+        if (state.totalGames > 0) {
+          const g = state.totalGames;
+          POISSON_ITEMS.forEach(function (item) {
+            const k = state.counts[item.id] || 0;
+            if (k > 0) {
+              for (let i = 0; i < 6; i++) {
+                const lambda = g / item.denom[i];
+                logL[i] += k * Math.log(1 / item.denom[i]) - lambda;
+              }
+            }
+          });
+        }
+
+        // 2) 二項分布（当選・突入 / 非当選・非突入）
+        BINOMIAL_ITEMS.forEach(function (item) {
+          const b = state.binom[item.id] || { hit: 0, miss: 0 };
+          if (b.hit + b.miss > 0) {
+            for (let i = 0; i < 6; i++) {
+              const p = item.rates[i];
+              logL[i] += b.hit * Math.log(p) + b.miss * Math.log(1 - p);
+            }
+          }
+        });
+
+        // 3) コパンダトロフィー確定ロック
+        TROPHIES.forEach(function (t) {
+          if ((state.trophies[t.id] || 0) > 0) {
+            for (let i = 0; i < t.minSetting - 1; i++) {
+              lockedZero[i] = true;
+            }
+          }
+        });
+
+        // 4) AT終了画面の重み付け・確定ロック
+        END_SCREENS.forEach(function (s) {
+          const c = state.endScreens[s.id] || 0;
+          if (c > 0) {
+            for (let i = 0; i < 6; i++) {
+              if (s.w[i] === 0) lockedZero[i] = true;
+              else logL[i] += c * Math.log(s.w[i]);
+            }
+          }
+        });
+
+        // 5) ミニキャラ示唆の重み付け・確定ロック
+        MINI_CHARS.forEach(function (mc) {
+          const c = state.miniChars[mc.id] || 0;
+          if (c > 0) {
+            for (let i = 0; i < 6; i++) {
+              if (mc.w[i] === 0) lockedZero[i] = true;
+              else logL[i] += c * Math.log(mc.w[i]);
+            }
+          }
+        });
+
+        // オーバーフロー防止の正規化
+        let maxLog = -Infinity;
+        for (let i = 0; i < 6; i++) {
+          if (!lockedZero[i] && logL[i] > maxLog) maxLog = logL[i];
+        }
+        if (maxLog === -Infinity) {
+          return [1 / 6, 1 / 6, 1 / 6, 1 / 6, 1 / 6, 1 / 6];
+        }
+
+        const raw = logL.map(function (v, i) {
+          return lockedZero[i] ? 0 : Math.exp(v - maxLog);
+        });
+        const sum = raw.reduce(function (a, b) { return a + b; }, 0);
+        if (sum <= 0 || !isFinite(sum)) {
+          return [1 / 6, 1 / 6, 1 / 6, 1 / 6, 1 / 6, 1 / 6];
+        }
+        return raw.map(function (v) { return v / sum; });
+      }
+
+      /**
+       * =========================================================================
+       * 5. 静的UIグリッド生成（コンパクト2列カード設計）
+       * =========================================================================
+       */
+      function buildStaticUI() {
+        // ポアソン分布5項目
+        const poissonEl = document.getElementById('poissonGrid');
+        if (poissonEl) {
+          poissonEl.innerHTML = POISSON_ITEMS.map(function (item, idx) {
+            const spanClass = (idx === POISSON_ITEMS.length - 1 && POISSON_ITEMS.length % 2 === 1) ? ' col-span-2' : '';
+            const subHtml = item.sub ? '<div class="text-[8px] text-gray-400 leading-none mt-0.5">' + item.sub + '</div>' : '';
+            return (
+              '<div class="bg-[#0b0f17] border border-[#232b3e] rounded-lg p-2 flex flex-col justify-between gap-1.5' + spanClass + '">' +
+                '<div class="flex items-start justify-between gap-1">' +
+                  '<div class="min-w-0">' +
+                    '<div class="text-[11px] font-bold ' + item.color + ' truncate">' + item.label + '</div>' +
+                    subHtml +
+                  '</div>' +
+                  '<span id="prob_' + item.id + '" class="text-[10px] font-semibold text-gray-300 tabular-nums shrink-0">--</span>' +
+                '</div>' +
+                '<div class="flex items-center justify-between gap-1.5">' +
+                  '<button type="button" data-p-dec="' + item.id + '" aria-label="' + item.label + 'を1減らす" class="tap-btn w-10 h-8 rounded bg-[#1a2234] border border-[#2d374f] text-base font-bold text-gray-200 flex items-center justify-center shrink-0">−</button>' +
+                  '<span id="cnt_' + item.id + '" class="text-base font-extrabold text-white tabular-nums text-center flex-1">0</span>' +
+                  '<button type="button" data-p-inc="' + item.id + '" aria-label="' + item.label + 'を1増やす" class="tap-btn w-10 h-8 rounded border text-base font-bold flex items-center justify-center shrink-0 ' + item.btnBg + '">＋</button>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join('');
+        }
+
+        // 二項分布9項目
+        const binomEl = document.getElementById('binomialGrid');
+        if (binomEl) {
+          binomEl.innerHTML = BINOMIAL_ITEMS.map(function (item) {
+            const spanClass = item.fullWidth ? ' col-span-2' : '';
+            const noteHtml = item.note
+              ? '<span class="ml-1 px-1 py-0.5 rounded bg-amber-500/15 border border-amber-500/35 text-[8px] font-semibold text-amber-300">' + item.note + '</span>'
+              : '';
+            return (
+              '<div class="bg-[#0b0f17] border border-[#232b3e] rounded-lg p-2 flex flex-col gap-1.5' + spanClass + '">' +
+                '<div class="flex items-center justify-between gap-1">' +
+                  '<div class="flex items-center min-w-0">' +
+                    '<span class="text-[10px] font-bold ' + item.color + ' truncate">' + item.label + '</span>' +
+                    noteHtml +
+                  '</div>' +
+                  '<span id="brate_' + item.id + '" class="text-[9px] font-semibold text-gray-200 tabular-nums shrink-0">--</span>' +
+                '</div>' +
+                '<div class="grid grid-cols-2 gap-1.5">' +
+                  '<button type="button" data-b-hit="' + item.id + '" class="tap-btn h-8 rounded border text-[10px] font-bold flex items-center justify-center gap-1 ' + item.hitBtn + '">' +
+                    '<span>' + item.hitLabel + '</span>' +
+                    '<span id="bhit_' + item.id + '" class="text-[11px] text-white tabular-nums">0</span>' +
+                  '</button>' +
+                  '<button type="button" data-b-miss="' + item.id + '" class="tap-btn h-8 rounded bg-[#1a2234] border border-[#2d374f] text-[10px] font-bold text-gray-300 flex items-center justify-center gap-1">' +
+                    '<span>' + item.missLabel + '</span>' +
+                    '<span id="bmiss_' + item.id + '" class="text-[11px] text-white tabular-nums">0</span>' +
+                  '</button>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join('');
+        }
+
+        // コパンダトロフィー
+        const trophyEl = document.getElementById('trophyGrid');
+        if (trophyEl) {
+          trophyEl.innerHTML = TROPHIES.map(function (t) {
+            return (
+              '<button type="button" data-trophy="' + t.id + '" class="tap-btn ' + t.cls + ' min-h-[54px] rounded-md py-1.5 px-0.5 text-center shadow flex flex-col items-center justify-center">' +
+                '<div class="text-[10px] font-extrabold leading-tight">' + t.label + '</div>' +
+                '<div class="text-[8px] font-semibold opacity-85">' + t.hint + '</div>' +
+                '<div id="tcnt_' + t.id + '" class="text-[10px] font-bold mt-0.5 tabular-nums">0回</div>' +
+              '</button>'
+            );
+          }).join('');
+        }
+
+        // AT終了画面（10種）
+        const esEl = document.getElementById('endScreenGrid');
+        if (esEl) {
+          esEl.innerHTML = END_SCREENS.map(function (s) {
+            return (
+              '<button type="button" data-endscreen="' + s.id + '" class="tap-btn min-h-[44px] bg-[#0b0f17] border border-[#232b3e] hover:border-[#f59e0b]/40 rounded-md px-2 py-1.5 flex items-center justify-between text-left gap-1">' +
+                '<div class="min-w-0">' +
+                  '<div class="text-[11px] font-semibold text-gray-100 leading-tight truncate">' + s.label + '</div>' +
+                  '<div class="text-[9px] text-[#f59e0b]/90 leading-tight mt-0.5 truncate">' + s.hint + '</div>' +
+                '</div>' +
+                '<span id="escnt_' + s.id + '" class="text-xs font-extrabold text-white shrink-0 tabular-nums">0</span>' +
+              '</button>'
+            );
+          }).join('');
+        }
+
+        // ED中・マザーズロザリオ中ミニキャラ（8種）
+        const mcEl = document.getElementById('miniCharGrid');
+        if (mcEl) {
+          mcEl.innerHTML = MINI_CHARS.map(function (mc) {
+            return (
+              '<button type="button" data-minichar="' + mc.id + '" class="tap-btn min-h-[46px] bg-[#0b0f17] border border-[#232b3e] hover:border-[#f59e0b]/40 rounded-md px-2 py-1.5 flex items-center justify-between text-left gap-1">' +
+                '<div class="min-w-0">' +
+                  '<div class="text-[10px] font-semibold text-gray-100 leading-tight">' + mc.label + '</div>' +
+                  '<div class="text-[9px] text-[#f59e0b]/90 leading-tight mt-0.5">' + mc.hint + '</div>' +
+                '</div>' +
+                '<span id="mccnt_' + mc.id + '" class="text-xs font-extrabold text-white shrink-0 tabular-nums">0</span>' +
+              '</button>'
+            );
+          }).join('');
+        }
+
+        // 設定配分編集グリッド
+        const priorEl = document.getElementById('priorGrid');
+        if (priorEl) {
+          priorEl.innerHTML = [0, 1, 2, 3, 4, 5].map(function (i) {
+            return (
+              '<div class="bg-[#0b0f17] border border-[#232b3e] rounded-lg p-2 flex items-center justify-between gap-2">' +
+                '<span class="text-xs font-bold text-[#f59e0b]">設定' + (i + 1) + '</span>' +
+                '<div class="flex items-center gap-1">' +
+                  '<input data-prior-idx="' + i + '" type="number" inputmode="decimal" step="0.1" min="0" value="' + state.prior[i] + '" class="w-16 text-right px-2 py-1 rounded bg-[#121826] border border-[#2c354d] text-xs font-bold text-white focus:outline-none focus:border-[#f59e0b]" />' +
+                  '<span class="text-[10px] text-gray-400">%</span>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join('');
+        }
+      }
+
+      function setText(id, val) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      }
+
+      function render() {
+        // 通常G数（入力中はカーソル位置維持のため上書きしない）
+        const gInput = document.getElementById('totalGamesInput');
+        if (gInput && document.activeElement !== gInput) {
+          gInput.value = state.totalGames > 0 ? state.totalGames : '';
+        }
+
+        // ポアソン5項目
+        POISSON_ITEMS.forEach(function (item) {
+          const c = state.counts[item.id] || 0;
+          setText('cnt_' + item.id, c);
+          if (state.totalGames > 0 && c > 0) {
+            setText('prob_' + item.id, '1/' + (state.totalGames / c).toFixed(1));
+          } else {
+            setText('prob_' + item.id, '--');
+          }
+        });
+
+        // 二項分布9項目
+        BINOMIAL_ITEMS.forEach(function (item) {
+          const b = state.binom[item.id] || { hit: 0, miss: 0 };
+          const tot = b.hit + b.miss;
+          setText('bhit_' + item.id, b.hit);
+          setText('bmiss_' + item.id, b.miss);
+          if (tot > 0) {
+            setText('brate_' + item.id, ((b.hit / tot) * 100).toFixed(1) + '%(' + b.hit + '/' + tot + ')');
+          } else {
+            setText('brate_' + item.id, '--');
+          }
+        });
+
+        // トロフィー
+        TROPHIES.forEach(function (t) {
+          setText('tcnt_' + t.id, (state.trophies[t.id] || 0) + '回');
+        });
+
+        // AT終了画面
+        END_SCREENS.forEach(function (s) {
+          setText('escnt_' + s.id, state.endScreens[s.id] || 0);
+        });
+
+        // ミニキャラ
+        MINI_CHARS.forEach(function (mc) {
+          setText('mccnt_' + mc.id, state.miniChars[mc.id] || 0);
+        });
+
+        // 配分入力欄同期
+        const priorInputs = document.querySelectorAll('[data-prior-idx]');
+        priorInputs.forEach(function (inp) {
+          if (document.activeElement === inp) return;
+          const idx = parseInt(inp.getAttribute('data-prior-idx'), 10);
+          if (!isNaN(idx) && state.prior[idx] !== undefined) {
+            inp.value = state.prior[idx];
+          }
+        });
+
+        // ボトム判別結果
+        const probs = calculatePosteriors();
+        const maxProb = Math.max.apply(null, probs);
+        const avgSetting = probs.reduce(function (sum, p, i) { return sum + p * (i + 1); }, 0);
+        setText('avgSetting', avgSetting.toFixed(2));
+
+        const resultGrid = document.getElementById('resultGrid');
+        if (resultGrid) {
+          resultGrid.innerHTML = probs.map(function (p, i) {
+            const pct = (p * 100).toFixed(1);
+            const isTop = p === maxProb && maxProb > 0.17;
+            const boxCls = isTop
+              ? 'bg-gradient-to-r from-[#f59e0b] to-amber-400 text-black border-amber-300 shadow'
+              : 'bg-[#121826] text-gray-200 border-[#232b3e]';
+            const subCls = isTop ? 'text-black/80' : 'text-gray-400';
+            return (
+              '<div class="rounded border px-1.5 py-0.5 flex items-center justify-between ' + boxCls + '">' +
+                '<span class="text-[9px] font-semibold ' + subCls + '">設' + (i + 1) + '</span>' +
+                '<span class="text-[11px] font-extrabold tabular-nums">' + pct + '%</span>' +
+              '</div>'
+            );
+          }).join('');
+        }
+      }
+
+      /**
+       * =========================================================================
+       * 6. データコピー（全項目・設定別%・平均設定をテキスト出力）
+       * =========================================================================
+       */
+      function buildCopyText() {
+        const probs = calculatePosteriors();
+        const avgSetting = probs.reduce(function (s, p, i) { return s + p * (i + 1); }, 0).toFixed(2);
+        const lines = [
+          '【L ソードアート・オンライン II 実戦データ】',
+          '通常G数: ' + state.totalGames + 'G'
+        ];
+        POISSON_ITEMS.forEach(function (item) {
+          const c = state.counts[item.id] || 0;
+          const prob = (state.totalGames > 0 && c > 0) ? '1/' + (state.totalGames / c).toFixed(1) : '--';
+          lines.push(item.label + ': ' + c + '回 (' + prob + ')');
+        });
+        BINOMIAL_ITEMS.forEach(function (item) {
+          const b = state.binom[item.id] || { hit: 0, miss: 0 };
+          const tot = b.hit + b.miss;
+          const rate = tot > 0 ? ((b.hit / tot) * 100).toFixed(1) + '%' : '--';
+          lines.push(item.label + ': ' + b.hit + '/' + tot + ' (' + rate + ')');
+        });
+        const trSummary = TROPHIES.map(function (t) { return t.label + (state.trophies[t.id] || 0); }).join(' ');
+        lines.push('トロフィー: ' + trSummary);
+        const esUsed = END_SCREENS.filter(function (s) { return (state.endScreens[s.id] || 0) > 0; }).map(function (s) { return s.label + ':' + state.endScreens[s.id]; });
+        if (esUsed.length > 0) lines.push('AT終了画面: ' + esUsed.join(', '));
+        const mcUsed = MINI_CHARS.filter(function (c) { return (state.miniChars[c.id] || 0) > 0; }).map(function (c) { return c.label + ':' + state.miniChars[c.id]; });
+        if (mcUsed.length > 0) lines.push('ミニキャラ: ' + mcUsed.join(', '));
+        lines.push('判別結果: ' + probs.map(function (p, i) { return '設' + (i + 1) + ' ' + (p * 100).toFixed(1) + '%'; }).join(' / '));
+        lines.push('平均設定: ' + avgSetting);
+        if (state.memo) lines.push('メモ: ' + state.memo);
+        return lines.join('\n');
+      }
+
+      function copyToClipboard(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        ta.style.top = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('データをコピーしました');
+        } catch (err) {
+          showToast('コピーに失敗しました');
+        }
+        document.body.removeChild(ta);
+      }
+
+      /**
+       * =========================================================================
+       * 7. イベント委譲によるバインディング
+       * =========================================================================
+       */
+      function bindEvents() {
+        const gInput = document.getElementById('totalGamesInput');
+        if (gInput) {
+          gInput.addEventListener('input', function (e) {
+            const val = parseInt(e.target.value, 10);
+            state.totalGames = (!isNaN(val) && val >= 0) ? val : 0;
+            saveState(false);
+            render();
+          });
+        }
+
+        document.addEventListener('input', function (e) {
+          const inp = e.target && e.target.closest ? e.target.closest('[data-prior-idx]') : null;
+          if (!inp) return;
+          const idx = parseInt(inp.getAttribute('data-prior-idx'), 10);
+          const val = parseFloat(inp.value);
+          if (!isNaN(idx) && idx >= 0 && idx < 6) {
+            state.prior[idx] = (!isNaN(val) && val >= 0) ? val : 0;
+            saveState(false);
+            render();
+          }
+        });
+
+        document.addEventListener('click', function (e) {
+          const target = e.target;
+          if (!target || typeof target.closest !== 'function') return;
+
+          // ポアソン増加
+          const pInc = target.closest('[data-p-inc]');
+          if (pInc) {
+            pushHistory();
+            const id = pInc.getAttribute('data-p-inc');
+            state.counts[id] = (state.counts[id] || 0) + 1;
+            saveState(false);
+            render();
+            return;
+          }
+
+          // ポアソン減少
+          const pDec = target.closest('[data-p-dec]');
+          if (pDec) {
+            pushHistory();
+            const id = pDec.getAttribute('data-p-dec');
+            state.counts[id] = Math.max(0, (state.counts[id] || 0) - 1);
+            saveState(false);
+            render();
+            return;
+          }
+
+          // 二項分布 当選・突入
+          const bHit = target.closest('[data-b-hit]');
+          if (bHit) {
+            pushHistory();
+            const id = bHit.getAttribute('data-b-hit');
+            if (!state.binom[id]) state.binom[id] = { hit: 0, miss: 0 };
+            state.binom[id].hit += 1;
+            saveState(false);
+            render();
+            return;
+          }
+
+          // 二項分布 非当選・非突入
+          const bMiss = target.closest('[data-b-miss]');
+          if (bMiss) {
+            pushHistory();
+            const id = bMiss.getAttribute('data-b-miss');
+            if (!state.binom[id]) state.binom[id] = { hit: 0, miss: 0 };
+            state.binom[id].miss += 1;
+            saveState(false);
+            render();
+            return;
+          }
+
+          // トロフィー
+          const trBtn = target.closest('[data-trophy]');
+          if (trBtn) {
+            pushHistory();
+            const id = trBtn.getAttribute('data-trophy');
+            state.trophies[id] = (state.trophies[id] || 0) + 1;
+            saveState(false);
+            render();
+            return;
+          }
+
+          // AT終了画面
+          const esBtn = target.closest('[data-endscreen]');
+          if (esBtn) {
+            pushHistory();
+            const id = esBtn.getAttribute('data-endscreen');
+            state.endScreens[id] = (state.endScreens[id] || 0) + 1;
+            saveState(false);
+            render();
+            return;
+          }
+
+          // ミニキャラ
+          const mcBtn = target.closest('[data-minichar]');
+          if (mcBtn) {
+            pushHistory();
+            const id = mcBtn.getAttribute('data-minichar');
+            state.miniChars[id] = (state.miniChars[id] || 0) + 1;
+            saveState(false);
+            render();
+            return;
+          }
+
+          // アコーディオン開閉
+          const accBtn = target.closest('[data-accordion]');
+          if (accBtn) {
+            const panelId = accBtn.getAttribute('data-accordion');
+            const panel = document.getElementById(panelId);
+            const arrow = document.getElementById(panelId + 'Arrow');
+            if (panel) {
+              const isHidden = panel.classList.contains('hidden');
+              panel.classList.toggle('hidden', !isHidden);
+              if (arrow) arrow.textContent = isHidden ? '閉じる ▲' : '開く ▼';
+            }
+            return;
+          }
+
+          // モーダル閉じるボタン
+          const closeBtn = target.closest('[data-close-modal]');
+          if (closeBtn) {
+            closeModal(closeBtn.getAttribute('data-close-modal'));
+            return;
+          }
+
+          // モーダル背景タップで閉じる
+          if (target.classList && target.classList.contains('modal-overlay')) {
+            closeModal(target.id);
+            return;
+          }
+
+          // アクションボタン
+          const actBtn = target.closest('[data-action]');
+          if (actBtn) {
+            const action = actBtn.getAttribute('data-action');
+            if (action === 'undo') {
+              if (historyStack.length === 0) return;
+              state = JSON.parse(historyStack.pop());
+              actBtn.disabled = historyStack.length === 0;
+              saveState(false);
+              render();
+              showToast('1つ前の操作に戻しました');
+            } else if (action === 'copy') {
+              copyToClipboard(buildCopyText());
+            } else if (action === 'save') {
+              saveState(true);
+            } else if (action === 'open-memo') {
+              const ta = document.getElementById('memoTextarea');
+              if (ta) ta.value = state.memo || '';
+              openModal('memoModal');
+            } else if (action === 'save-memo') {
+              const ta = document.getElementById('memoTextarea');
+              if (ta) state.memo = ta.value;
+              saveState(true);
+              closeModal('memoModal');
+            } else if (action === 'open-prior') {
+              openModal('priorModal');
+            } else if (action === 'reset-prior') {
+              state.prior = [16.7, 16.7, 16.7, 16.7, 16.7, 16.7];
+              saveState(false);
+              render();
+              showToast('設定配分を均等に戻しました');
+            } else if (action === 'open-reset') {
+              openModal('resetModal');
+            } else if (action === 'confirm-reset') {
+              const keepMemo = state.memo;
+              state = createInitialState();
+              state.memo = keepMemo;
+              historyStack = [];
+              const undoBtn = document.getElementById('undoBtn');
+              if (undoBtn) undoBtn.disabled = true;
+              saveState(false);
+              render();
+              closeModal('resetModal');
+              showToast('カウントをリセットしました');
+            }
+          }
+        });
+      }
+
+      document.addEventListener('DOMContentLoaded', function () {
+        loadState();
+        buildStaticUI();
+        bindEvents();
+        render();
+      });
+    })();
+  </script>
+</body>
+</html>
